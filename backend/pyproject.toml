@@ -1,0 +1,9 @@
+[project]
+name = "todo-backend"
+version = "1.0.0"
+description = "Minimal Todo API built with FastAPI"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+]
