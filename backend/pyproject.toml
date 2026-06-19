@@ -12,10 +12,16 @@ dependencies = [
 dev = [
     "flake8>=7.3.0",
     "pre-commit>=4.6.0",
+    "pymarkdownlnt>=0.9.38",
     "ruff>=0.15.18",
+    "ty>=0.0.51",
 ]
 
 # Linting config shared by ruff (CLI, pre-commit). Line length is kept in sync
 # with .flake8 so both tools agree.
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
+# Enforce the 100-char line length (E501); ruff does not check it by default.
+extend-select = ["E501"]

@@ -84,6 +84,8 @@ def create_todo(payload: TodoCreate) -> Todo:
     with get_db() as db:
         cursor = db.execute("INSERT INTO todos (title) VALUES (?)", (payload.title,))
         new_id = cursor.lastrowid
+    # SQLite always sets lastrowid after an INSERT; assert to satisfy the type checker.
+    assert new_id is not None
     return Todo(id=new_id, title=payload.title, done=False)
 
 

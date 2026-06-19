@@ -1,15 +1,34 @@
-# Pre-commit hooks: ruff and flake8 lint the Python backend before each commit.
-# Install once with:  uv run pre-commit install   (run from the backend folder)
+# Pre-commit hooks run the project's OWN dev tools (installed via uv) — no
+# external hook repos are cloned and no duplicate tools are installed.
+# pyproject.toml + uv.lock are the single source of truth for versions.
+#
+# Activate once with:  uv run pre-commit install   (from the backend folder)
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.18
+  - repo: local
     hooks:
       - id: ruff
         name: ruff (lint)
+        entry: uv run --project backend ruff check
+        language: system
+        types: [python]
         files: ^backend/.*\.py$
 
-  - repo: https://github.com/pycqa/flake8
-    rev: 7.3.0
-    hooks:
       - id: flake8
+        name: flake8
+        entry: uv run --project backend flake8
+        language: system
+        types: [python]
         files: ^backend/.*\.py$
+
+      - id: ty
+        name: ty (type check)
+        entry: uv run --project backend ty check
+        language: system
+        types: [python]
+        files: ^backend/.*\.py$
+
+      - id: pymarkdown
+        name: pymarkdown (md lint)
+        entry: uv run --project backend pymarkdown --config .pymarkdown.json scan
+        language: system
+        files: \.md$
