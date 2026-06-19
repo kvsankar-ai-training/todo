@@ -17,12 +17,14 @@ Guidance for AI coding agents working in this repository.
 
 ```
 todo/
-├── backend/      FastAPI app, managed by uv (in-memory storage)
+├── backend/      FastAPI app, managed by uv (SQLite storage via sqlite3)
 └── frontend/     Plain TypeScript + HTML, served/built by Vite
 ```
 
 ## Conventions
 
 - Keep the code minimal and readable — this is a teaching example.
-- Storage is intentionally in-memory; do not add a database unless explicitly asked.
+- Storage uses SQLite through Python's built-in `sqlite3` (no ORM, no extra
+  dependency). The database file `backend/todos.db` is created at runtime and is
+  git-ignored.
 - Keep comments short and explanatory rather than exhaustive.

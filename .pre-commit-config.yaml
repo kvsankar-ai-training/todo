@@ -1,0 +1,15 @@
+# Pre-commit hooks: ruff and flake8 lint the Python backend before each commit.
+# Install once with:  uv run pre-commit install   (run from the backend folder)
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.18
+    hooks:
+      - id: ruff
+        name: ruff (lint)
+        files: ^backend/.*\.py$
+
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.3.0
+    hooks:
+      - id: flake8
+        files: ^backend/.*\.py$

@@ -2,12 +2,12 @@
 
 A deliberately small full-stack todo application used as a teaching example.
 
-- **Backend:** [FastAPI](https://fastapi.tiangolo.com/) (Python), managed and run with [`uv`](https://docs.astral.sh/uv/). Todos are stored **in memory** — no database.
+- **Backend:** [FastAPI](https://fastapi.tiangolo.com/) (Python), managed and run with [`uv`](https://docs.astral.sh/uv/). Todos are stored in a **SQLite** database via Python's built-in `sqlite3`.
 - **Frontend:** plain **TypeScript** (no framework), served and built with [Vite](https://vitejs.dev/).
 
 ```
 todo/
-├── backend/      FastAPI server (in-memory storage), managed by uv
+├── backend/      FastAPI server (SQLite storage), managed by uv
 └── frontend/     TypeScript + HTML, served/built by Vite
 ```
 
@@ -26,8 +26,8 @@ What you can do once both servers are running (see the developer setup below):
 Open the app at the URL Vite prints (default http://localhost:5173) — or use VS Code's
 **Simple Browser** (Command Palette → *Simple Browser: Show*) to preview it inside the editor.
 
-> Note: tasks are kept in memory only, so restarting the backend clears the list. That is
-> intentional for a teaching demo.
+> Note: tasks are saved in a SQLite database (`backend/todos.db`), so they persist across
+> backend restarts. Delete that file to start from a clean slate.
 
 ---
 
@@ -63,7 +63,8 @@ Vite prints a local URL (default http://localhost:5173). For a production build 
 
 ### How it works
 
-- The backend keeps todos in a Python list in memory, so they reset on restart.
+- The backend stores todos in a SQLite database (`backend/todos.db`), created automatically
+  on first run via the built-in `sqlite3` module — no ORM, no extra dependency.
 - `uv` manages the virtual environment and dependencies from `pyproject.toml`; `uv run`
   executes commands inside that environment.
 - The frontend uses `fetch` to call the API: list, add, toggle (click the text), and delete.
@@ -71,12 +72,13 @@ Vite prints a local URL (default http://localhost:5173). For a production build 
 
 ### Project layout
 
-| Path                     | Purpose                                  |
-| ------------------------ | ---------------------------------------- |
-| `backend/main.py`        | FastAPI app and all route handlers       |
-| `backend/pyproject.toml` | Python dependencies (managed by uv)      |
-| `frontend/index.html`    | Page markup and styles                   |
-| `frontend/src/app.ts`    | Frontend logic (fetch calls + rendering) |
+| Path                     | Purpose                                   |
+| ------------------------ | ----------------------------------------- |
+| `backend/main.py`        | FastAPI app, SQLite setup, route handlers |
+| `backend/pyproject.toml` | Python dependencies (managed by uv)       |
+| `backend/todos.db`       | SQLite database (created at runtime)      |
+| `frontend/index.html`    | Page markup and styles                    |
+| `frontend/src/app.ts`    | Frontend logic (fetch calls + rendering)  |
 
 ### API endpoints
 

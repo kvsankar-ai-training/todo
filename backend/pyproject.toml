@@ -7,3 +7,15 @@ dependencies = [
     "fastapi",
     "uvicorn",
 ]
+
+[dependency-groups]
+dev = [
+    "flake8>=7.3.0",
+    "pre-commit>=4.6.0",
+    "ruff>=0.15.18",
+]
+
+# Linting config shared by ruff (CLI, pre-commit). Line length is kept in sync
+# with .flake8 so both tools agree.
+[tool.ruff]
+line-length = 100

@@ -3,6 +3,9 @@ backend/.venv/
 __pycache__/
 *.pyc
 
+# SQLite database (created at runtime)
+backend/todos.db
+
 # Node / Vite
 frontend/node_modules/
 frontend/dist/
