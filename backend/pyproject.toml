@@ -11,8 +11,10 @@ dependencies = [
 [dependency-groups]
 dev = [
     "flake8>=7.3.0",
+    "httpx>=0.28.1",
     "pre-commit>=4.6.0",
     "pymarkdownlnt>=0.9.38",
+    "pytest>=9.1.1",
     "ruff>=0.15.18",
     "ty>=0.0.51",
 ]
@@ -25,3 +27,14 @@ line-length = 100
 [tool.ruff.lint]
 # Enforce the 100-char line length (E501); ruff does not check it by default.
 extend-select = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+# Let the type checkers resolve ``import main`` from the tests directory.
+[tool.ty.environment]
+extra-paths = ["."]
+
+[tool.pyright]
+extraPaths = ["."]

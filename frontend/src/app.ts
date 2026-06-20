@@ -1,14 +1,7 @@
-// A tiny TypeScript frontend for the Todo API. No frameworks involved.
+// Wires the Todo API client and renderer to the page. No frameworks involved.
 
-// Where the FastAPI backend is running.
-const API = "http://localhost:8000";
-
-// The shape of a todo, matching what the backend returns.
-interface Todo {
-  id: number;
-  title: string;
-  done: boolean;
-}
+import { createTodo, deleteTodo, listTodos, toggleTodo } from "./api";
+import { renderTodo } from "./render";
 
 // Grab the elements we need from the page.
 const form = document.getElementById("todo-form") as HTMLFormElement;
@@ -17,67 +10,40 @@ const list = document.getElementById("todo-list") as HTMLUListElement;
 
 // Load all todos from the backend and draw them on the page.
 async function loadTodos(): Promise<void> {
-  const response = await fetch(`${API}/todos`);
-  const todos: Todo[] = await response.json();
+  const todos = await listTodos();
 
   list.innerHTML = "";
   for (const todo of todos) {
-    list.appendChild(renderTodo(todo));
+    list.appendChild(renderTodo(todo, handleToggle, handleDelete));
   }
-}
-
-// Build a single <li> element for one todo.
-function renderTodo(todo: Todo): HTMLLIElement {
-  const li = document.createElement("li");
-
-  const title = document.createElement("span");
-  title.textContent = todo.title;
-  if (todo.done) {
-    title.className = "done";
-  }
-  // Clicking the title toggles done/not-done.
-  title.addEventListener("click", () => toggleTodo(todo.id));
-
-  const remove = document.createElement("button");
-  remove.textContent = "Delete";
-  remove.addEventListener("click", () => deleteTodo(todo.id));
-
-  li.appendChild(title);
-  li.appendChild(remove);
-  return li;
 }
 
 // Create a new todo when the form is submitted.
-async function addTodo(event: SubmitEvent): Promise<void> {
+async function handleAdd(event: SubmitEvent): Promise<void> {
   event.preventDefault();
   const title = input.value.trim();
   if (!title) {
     return;
   }
 
-  await fetch(`${API}/todos`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title }),
-  });
-
+  await createTodo(title);
   input.value = "";
   await loadTodos();
 }
 
-// Flip a todo between done and not-done.
-async function toggleTodo(id: number): Promise<void> {
-  await fetch(`${API}/todos/${id}`, { method: "PUT" });
+// Toggle a todo, then redraw.
+async function handleToggle(id: number): Promise<void> {
+  await toggleTodo(id);
   await loadTodos();
 }
 
-// Remove a todo.
-async function deleteTodo(id: number): Promise<void> {
-  await fetch(`${API}/todos/${id}`, { method: "DELETE" });
+// Delete a todo, then redraw.
+async function handleDelete(id: number): Promise<void> {
+  await deleteTodo(id);
   await loadTodos();
 }
 
-form.addEventListener("submit", addTodo);
+form.addEventListener("submit", handleAdd);
 
 // Draw the initial list when the page loads.
 loadTodos();

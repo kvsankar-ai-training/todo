@@ -6,6 +6,7 @@ That keeps this example easy to follow for teaching while still showing a
 real database.
 """
 
+import os
 import sqlite3
 from pathlib import Path
 
@@ -13,8 +14,16 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-# The database file lives next to this script.
-DB_PATH = Path(__file__).parent / "todos.db"
+# The database file lives next to this script. Tests can point at a throwaway
+# file by setting the ``TODO_DB_PATH`` environment variable.
+DEFAULT_DB_PATH = Path(__file__).parent / "todos.db"
+
+
+def get_db_path() -> Path:
+    """Return the SQLite path, honouring the ``TODO_DB_PATH`` override."""
+    override = os.environ.get("TODO_DB_PATH")
+    return Path(override) if override else DEFAULT_DB_PATH
+
 
 app = FastAPI(title="Todo API")
 
@@ -45,7 +54,7 @@ class Todo(BaseModel):
 
 def get_db() -> sqlite3.Connection:
     """Open a connection whose rows behave like dictionaries."""
-    connection = sqlite3.connect(DB_PATH)
+    connection = sqlite3.connect(get_db_path())
     connection.row_factory = sqlite3.Row
     return connection
 

@@ -9,3 +9,16 @@ backend/todos.db
 # Node / Vite
 frontend/node_modules/
 frontend/dist/
+
+# Tests
+.pytest_cache/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+
+# Server controller runtime (pids + logs)
+scripts/.run/
+
+# Release artifacts
+/build/
+/dist/
