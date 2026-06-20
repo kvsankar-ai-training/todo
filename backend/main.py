@@ -6,13 +6,15 @@ That keeps this example easy to follow for teaching while still showing a
 real database.
 """
 
+import contextlib
 import os
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 # The database file lives next to this script. Tests can point at a throwaway
 # file by setting the ``TODO_DB_PATH`` environment variable.
@@ -42,6 +44,15 @@ class TodoCreate(BaseModel):
     """The data a client sends to create a todo."""
     title: str
 
+    @field_validator("title")
+    @classmethod
+    def _title_not_blank(cls, value: str) -> str:
+        """Reject empty/whitespace titles and store the trimmed text."""
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("title must not be empty")
+        return cleaned
+
 
 class Todo(BaseModel):
     """A todo item as stored and returned by the API."""
@@ -52,11 +63,23 @@ class Todo(BaseModel):
 
 # --- Database helpers ------------------------------------------------------
 
-def get_db() -> sqlite3.Connection:
-    """Open a connection whose rows behave like dictionaries."""
+@contextlib.contextmanager
+def get_db() -> Iterator[sqlite3.Connection]:
+    """Open a connection (rows behave like dicts), then always close it.
+
+    Commits on success, rolls back on error, and closes the connection in a
+    ``finally`` so no open file handle is left to the garbage collector.
+    """
     connection = sqlite3.connect(get_db_path())
     connection.row_factory = sqlite3.Row
-    return connection
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def init_db() -> None:
@@ -87,7 +110,7 @@ def list_todos() -> list[Todo]:
     return [Todo(id=row["id"], title=row["title"], done=bool(row["done"])) for row in rows]
 
 
-@app.post("/todos")
+@app.post("/todos", status_code=201)
 def create_todo(payload: TodoCreate) -> Todo:
     """Create a new todo and return it."""
     with get_db() as db:

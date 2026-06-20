@@ -142,6 +142,17 @@ function Start-All {
         Write-Host "Database: $DbPath"
     }
 
+    # Fail fast if the environment isn't prepared or a port is already taken, so
+    # we never report a server as "Started" when it is about to die immediately.
+    if (-not (Test-Path (Join-Path $BackendDir '.venv'))) {
+        throw "Backend venv not found. Run ./scripts/deploy.ps1 (prod) or 'uv sync' in backend/ (dev) first."
+    }
+    foreach ($p in @($BackendPort, $FrontendPort)) {
+        if (Test-PortListening $p) {
+            throw "Port $p is already in use. Stop the other process or choose a different port."
+        }
+    }
+
     # --no-sync: run in the already-prepared venv without mutating it. Syncing
     # is the job of setup (uv sync) and deploy (uv sync --no-dev), so starting
     # never reinstalls deps or collides with the concurrent frontend start.
@@ -159,7 +170,7 @@ function Start-All {
         # (no Node needed at runtime). Uses the backend's uv-managed Python.
         $distDir = Join-Path $FrontendDir 'dist'
         if (-not (Test-Path $distDir)) {
-            Write-Warning 'frontend/dist not found. Run ./scripts/build.ps1 first to build the frontend.'
+            throw "frontend/dist not found at $distDir. Run ./scripts/build.ps1 first to build the frontend."
         }
         $frontendArgs = @('run', '--no-sync', '--project', $BackendDir, 'python', '-m', 'http.server', "$FrontendPort", '--directory', $distDir)
         Start-Server -Name 'frontend' -WorkingDirectory $FrontendDir -FilePath $Uv -Arguments $frontendArgs

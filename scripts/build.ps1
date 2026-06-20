@@ -29,7 +29,10 @@ $pyproject = Get-Content (Join-Path $BackendDir 'pyproject.toml') -Raw
 if ($pyproject -notmatch '(?m)^\s*version\s*=\s*"([^"]+)"') {
     throw 'Could not read version from backend/pyproject.toml'
 }
-$Version = $Matches[1]
+$Version = $Matches[1].Trim()
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    throw 'Version in backend/pyproject.toml is empty.'
+}
 $Name    = "todo-app-$Version"
 
 Write-Host "==> Building $Name" -ForegroundColor Cyan

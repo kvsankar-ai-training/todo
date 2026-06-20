@@ -11,7 +11,7 @@ def test_list_is_empty_initially(client: TestClient) -> None:
 
 def test_create_todo(client: TestClient) -> None:
     response = client.post("/todos", json={"title": "Buy milk"})
-    assert response.status_code == 200
+    assert response.status_code == 201
     body = response.json()
     assert body["title"] == "Buy milk"
     assert body["done"] is False
@@ -58,3 +58,18 @@ def test_delete_missing_todo_returns_404(client: TestClient) -> None:
 def test_create_requires_title(client: TestClient) -> None:
     response = client.post("/todos", json={})
     assert response.status_code == 422
+
+
+def test_create_rejects_empty_title(client: TestClient) -> None:
+    response = client.post("/todos", json={"title": ""})
+    assert response.status_code == 422
+
+
+def test_create_rejects_whitespace_title(client: TestClient) -> None:
+    response = client.post("/todos", json={"title": "   "})
+    assert response.status_code == 422
+
+
+def test_create_trims_title(client: TestClient) -> None:
+    body = client.post("/todos", json={"title": "  Buy eggs  "}).json()
+    assert body["title"] == "Buy eggs"

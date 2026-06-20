@@ -39,11 +39,14 @@ test("deletes a todo", async ({ page }) => {
   await page.getByPlaceholder("What needs to be done?").fill(title);
   await page.getByRole("button", { name: "Add" }).click();
 
-  const item = page.getByText(title);
-  await expect(item).toBeVisible();
+  await expect(page.getByText(title)).toBeVisible();
 
-  // The Delete button is the sibling of the title span inside the same <li>.
-  await item.locator("xpath=following-sibling::button").click();
+  // Find the row holding this title and click its Delete button (role-based,
+  // so it doesn't depend on the exact DOM sibling structure).
+  await page
+    .locator("li", { hasText: title })
+    .getByRole("button", { name: "Delete" })
+    .click();
 
   await expect(page.getByText(title)).toHaveCount(0);
 });

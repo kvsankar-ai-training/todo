@@ -23,7 +23,7 @@ STAGE_ROOT="$REPO_ROOT/build"
 
 # --- Version (single source of truth: backend/pyproject.toml) ---------------
 VERSION="$(grep -m1 -E '^\s*version\s*=' "$BACKEND_DIR/pyproject.toml" \
-    | sed -E 's/.*"([^"]+)".*/\1/')"
+    | sed -E 's/.*"([^"]+)".*/\1/' | tr -d '[:space:]')"
 if [[ -z "$VERSION" ]]; then
     echo "Could not read version from backend/pyproject.toml" >&2
     exit 1

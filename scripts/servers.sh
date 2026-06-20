@@ -124,6 +124,19 @@ start_all() {
         echo "Database: $DB_PATH"
     fi
 
+    # Fail fast if the environment isn't prepared or a port is already taken, so
+    # we never report a server as "Started" when it is about to die immediately.
+    if [[ ! -d "$BACKEND_DIR/.venv" ]]; then
+        echo "Error: backend venv not found. Run ./scripts/deploy.sh (prod) or 'uv sync' in backend/ (dev) first." >&2
+        exit 1
+    fi
+    for p in "$BACKEND_PORT" "$FRONTEND_PORT"; do
+        if port_listening "$p"; then
+            echo "Error: port $p is already in use. Stop the other process or choose another port." >&2
+            exit 1
+        fi
+    done
+
     # --no-sync: run in the already-prepared venv without mutating it. Syncing
     # is the job of setup (uv sync) and deploy (uv sync --no-dev), so starting
     # never reinstalls deps or collides with the concurrent frontend start.
@@ -138,8 +151,10 @@ start_all() {
     else
         # Prod: serve the pre-built static bundle with Python's stdlib server
         # (no Node needed at runtime). Uses the backend's uv-managed Python.
-        [[ -d "$FRONTEND_DIR/dist" ]] || \
-            echo "Warning: frontend/dist not found. Run ./scripts/build.sh first." >&2
+        if [[ ! -d "$FRONTEND_DIR/dist" ]]; then
+            echo "Error: frontend/dist not found. Run ./scripts/build.sh first." >&2
+            exit 1
+        fi
         start_server frontend "$FRONTEND_DIR" \
             uv run --no-sync --project "$BACKEND_DIR" python -m http.server "$FRONTEND_PORT" \
             --directory "$FRONTEND_DIR/dist"
