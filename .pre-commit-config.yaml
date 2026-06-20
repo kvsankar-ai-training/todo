@@ -32,3 +32,17 @@ repos:
         entry: uv run --project backend pymarkdown --config .pymarkdown.json scan
         language: system
         files: \.md$
+
+      - id: openapi-spec
+        name: openapi.json up to date
+        entry: uv run --project backend python backend/export_openapi.py --check
+        language: system
+        pass_filenames: false
+        files: ^backend/(main\.py|openapi\.json)$
+
+      - id: frontend-api-types
+        name: frontend API artifacts up to date
+        entry: node frontend/scripts/gen-api.mjs --check
+        language: system
+        pass_filenames: false
+        files: ^(backend/openapi\.json|frontend/(scripts/gen-api\.mjs|src/generated/.*))$

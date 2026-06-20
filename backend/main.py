@@ -14,7 +14,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 # The database file lives next to this script. Tests can point at a throwaway
 # file by setting the ``TODO_DB_PATH`` environment variable.
@@ -27,7 +27,29 @@ def get_db_path() -> Path:
     return Path(override) if override else DEFAULT_DB_PATH
 
 
-app = FastAPI(title="Todo API")
+# Interactive API docs (/docs, /redoc, /openapi.json) are on by default, but can
+# be switched off in production by setting ``TODO_ENABLE_DOCS=0`` (the deploy
+# scripts do this for prod mode). Generating the committed contract still works
+# either way, since export_openapi.py calls app.openapi() directly.
+_docs_enabled = os.environ.get("TODO_ENABLE_DOCS", "1") != "0"
+
+app = FastAPI(
+    title="Todo API",
+    version="1.0.0",
+    summary="A minimal Todo list REST API.",
+    description=(
+        "Create, list, toggle, and delete todo items.\n\n"
+        "Todos are stored in a local SQLite database, so they persist across "
+        "server restarts. Interactive docs are available at `/docs` (Swagger UI) "
+        "and `/redoc`; the raw schema is served at `/openapi.json`."
+    ),
+    openapi_tags=[
+        {"name": "todos", "description": "Operations on todo items."},
+    ],
+    docs_url="/docs" if _docs_enabled else None,
+    redoc_url="/redoc" if _docs_enabled else None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
+)
 
 # Allow the frontend (served on a different port) to call this API.
 app.add_middleware(
@@ -42,7 +64,10 @@ app.add_middleware(
 
 class TodoCreate(BaseModel):
     """The data a client sends to create a todo."""
-    title: str
+    title: str = Field(
+        description="What to do. Leading/trailing whitespace is trimmed.",
+        examples=["Buy milk"],
+    )
 
     @field_validator("title")
     @classmethod
@@ -56,9 +81,14 @@ class TodoCreate(BaseModel):
 
 class Todo(BaseModel):
     """A todo item as stored and returned by the API."""
-    id: int
-    title: str
-    done: bool = False
+    id: int = Field(description="Unique, auto-generated identifier.", examples=[1])
+    title: str = Field(description="What to do.", examples=["Buy milk"])
+    done: bool = Field(description="Whether the todo is complete.", examples=[False])
+
+
+class DeleteResult(BaseModel):
+    """Confirmation returned after deleting a todo."""
+    deleted: int = Field(description="The id of the todo that was deleted.", examples=[1])
 
 
 # --- Database helpers ------------------------------------------------------
@@ -102,7 +132,12 @@ init_db()
 
 # --- Routes ----------------------------------------------------------------
 
-@app.get("/todos")
+@app.get(
+    "/todos",
+    tags=["todos"],
+    summary="List all todos",
+    response_description="The list of todos, ordered by id.",
+)
 def list_todos() -> list[Todo]:
     """Return every todo."""
     with get_db() as db:
@@ -110,7 +145,13 @@ def list_todos() -> list[Todo]:
     return [Todo(id=row["id"], title=row["title"], done=bool(row["done"])) for row in rows]
 
 
-@app.post("/todos", status_code=201)
+@app.post(
+    "/todos",
+    status_code=201,
+    tags=["todos"],
+    summary="Create a todo",
+    response_description="The newly created todo.",
+)
 def create_todo(payload: TodoCreate) -> Todo:
     """Create a new todo and return it."""
     with get_db() as db:
@@ -121,7 +162,13 @@ def create_todo(payload: TodoCreate) -> Todo:
     return Todo(id=new_id, title=payload.title, done=False)
 
 
-@app.put("/todos/{todo_id}")
+@app.put(
+    "/todos/{todo_id}",
+    tags=["todos"],
+    summary="Toggle a todo's done status",
+    response_description="The updated todo.",
+    responses={404: {"description": "Todo not found"}},
+)
 def toggle_todo(todo_id: int) -> Todo:
     """Flip a todo's done status."""
     with get_db() as db:
@@ -136,11 +183,17 @@ def toggle_todo(todo_id: int) -> Todo:
     return Todo(id=todo_id, title=row["title"], done=bool(new_done))
 
 
-@app.delete("/todos/{todo_id}")
-def delete_todo(todo_id: int) -> dict:
+@app.delete(
+    "/todos/{todo_id}",
+    tags=["todos"],
+    summary="Delete a todo",
+    response_description="Confirmation of the deleted todo's id.",
+    responses={404: {"description": "Todo not found"}},
+)
+def delete_todo(todo_id: int) -> DeleteResult:
     """Delete a todo by id."""
     with get_db() as db:
         cursor = db.execute("DELETE FROM todos WHERE id = ?", (todo_id,))
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Todo not found")
-    return {"deleted": todo_id}
+    return DeleteResult(deleted=todo_id)

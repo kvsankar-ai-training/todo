@@ -142,6 +142,13 @@ function Start-All {
         Write-Host "Database: $DbPath"
     }
 
+    # Disable the interactive API docs in production. main.py reads this env var;
+    # an explicit TODO_ENABLE_DOCS set by the caller is respected.
+    if ($Mode -eq 'prod' -and -not $env:TODO_ENABLE_DOCS) {
+        $env:TODO_ENABLE_DOCS = '0'
+        Write-Host 'API docs: disabled (prod)'
+    }
+
     # Fail fast if the environment isn't prepared or a port is already taken, so
     # we never report a server as "Started" when it is about to die immediately.
     if (-not (Test-Path (Join-Path $BackendDir '.venv'))) {

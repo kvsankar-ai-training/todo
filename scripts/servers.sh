@@ -124,6 +124,13 @@ start_all() {
         echo "Database: $DB_PATH"
     fi
 
+    # Disable the interactive API docs in production. main.py reads this env var;
+    # an explicit TODO_ENABLE_DOCS set by the caller is respected.
+    if [[ "$MODE" == "prod" && -z "${TODO_ENABLE_DOCS:-}" ]]; then
+        export TODO_ENABLE_DOCS=0
+        echo "API docs: disabled (prod)"
+    fi
+
     # Fail fast if the environment isn't prepared or a port is already taken, so
     # we never report a server as "Started" when it is about to die immediately.
     if [[ ! -d "$BACKEND_DIR/.venv" ]]; then

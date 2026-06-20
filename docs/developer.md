@@ -16,6 +16,38 @@ uv run uvicorn main:app --reload
 The API runs at <http://localhost:8000>, with interactive docs at
 <http://localhost:8000/docs>.
 
+FastAPI generates an OpenAPI specification from the route definitions and
+Pydantic models in `backend/main.py`. Three endpoints expose it:
+
+- <http://localhost:8000/docs> — Swagger UI (try requests in the browser).
+- <http://localhost:8000/redoc> — ReDoc (a reference-style rendering).
+- <http://localhost:8000/openapi.json> — the raw OpenAPI schema, handy for
+  generating clients or importing into other tools.
+
+These docs are on by default. To turn them off (e.g. in production), set
+`TODO_ENABLE_DOCS=0` — then `/docs`, `/redoc`, and `/openapi.json` return 404.
+The deploy scripts set this automatically in prod mode. Generating the
+committed contract still works, because `export_openapi.py` builds the schema
+directly from the app.
+
+### The API contract (`backend/openapi.json`)
+
+The code is the single source of truth, but the schema is also **committed** to
+the repo as `backend/openapi.json` so the contract is reviewable in diffs and
+consumable by the frontend. Regenerate it whenever a route or model changes:
+
+```powershell
+uv run --project backend python backend/export_openapi.py
+```
+
+A test (`backend/tests/test_openapi.py`) and a pre-commit hook run
+`export_openapi.py --check`, which fails if the committed file drifts from the
+code — so the contract can never go stale.
+
+The frontend derives both its types and its runtime validation from this
+contract (see [Frontend type generation](#frontend-type-generation--validation)
+below), so client and server cannot silently disagree.
+
 ## 2. Run the frontend
 
 In a second terminal:
@@ -29,6 +61,28 @@ npm run dev      # Vite dev server with hot reload
 Vite prints a local URL (default <http://localhost:5173>). For a production
 build run `npm run build` (output in `dist/`), then `npm run preview` to
 serve it.
+
+### Frontend type generation & validation
+
+The frontend does not hand-maintain the API shape. It is generated from the
+committed contract (`backend/openapi.json`):
+
+```powershell
+cd frontend
+npm run gen:api      # writes src/generated/{api-types.ts,openapi.json}
+```
+
+This produces two artifacts (both committed):
+
+- `src/generated/api-types.ts` — TypeScript types from the contract. The
+  `Todo` type used across the app comes from here, so a backend change that is
+  not reflected in the client becomes a **compile error**.
+- `src/generated/openapi.json` — a verbatim copy of the contract used at
+  **runtime**: `src/validate.ts` builds [Ajv](https://ajv.js.org/) validators
+  from it, and the API client rejects any response that violates the schema.
+
+`npm run check:api` (also a pre-commit hook) fails if these artifacts are out
+of date relative to `backend/openapi.json`.
 
 ## Running the tests
 
