@@ -2,6 +2,8 @@
 # E203 / W503 are disabled because they conflict with common formatters.
 [flake8]
 max-line-length = 100
+# Fail any function whose cyclomatic complexity exceeds this (mccabe, built in).
+max-complexity = 10
 extend-ignore = E203, W503
 exclude =
     .git,

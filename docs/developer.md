@@ -106,6 +106,25 @@ Playwright starts the backend and frontend for you (the backend uses a
 throwaway SQLite database via the `TODO_DB_PATH` override), so you don't need
 the servers running beforehand.
 
+## Linting
+
+Lint runs in [pre-commit](https://pre-commit.com/) hooks (install once with
+`uv run --project backend pre-commit install`), and can be run by hand:
+
+```powershell
+# Backend: lint, style, types, and complexity (mccabe via flake8)
+uv run --project backend ruff check backend
+uv run --project backend flake8 backend
+uv run --project backend ty check backend
+
+# Frontend: lint + complexity (eslint) and styles (stylelint)
+npm --prefix frontend run lint
+npm --prefix frontend run lint:css
+```
+
+Cyclomatic complexity is capped on both sides: `max-complexity = 10` in
+`.flake8` for Python, and the eslint `complexity` rule (max 10) for TypeScript.
+
 ## Build, package, deploy
 
 The scripts follow the [twelve-factor](https://12factor.net/build-release-run)
@@ -113,11 +132,12 @@ separation of **build**, **release**, and **run**, with a distinct script for
 each stage. Each comes in PowerShell (`.ps1`, Windows) and bash (`.sh`,
 Linux / WSL); the artifacts they produce are identical.
 
+<!-- pyml disable-num-lines 5 md013 -->
 | Script | Stage | What it does |
 | ------ | ----- | ------------ |
-| `scripts/build.{ps1,sh}`   | **build**   | Builds the frontend and assembles a versioned, self-contained archive in `dist/`. Touches no servers. |
-| `scripts/deploy.{ps1,sh}`  | **run**     | Shipped *inside* the package. On the target host it installs runtime deps and starts the app. |
-| `scripts/servers.{ps1,sh}` | **run**     | Low-level process control: `start \| stop \| restart \| status`. |
+| `scripts/build.{ps1,sh}` | **build** | Builds the frontend and assembles a versioned, self-contained archive in `dist/`. Touches no servers. |
+| `scripts/deploy.{ps1,sh}` | **run** | Shipped *inside* the package. On the target host it installs runtime deps and starts the app. |
+| `scripts/servers.{ps1,sh}` | **run** | Low-level process control: `start \| stop \| restart \| status`. |
 
 ### 1. Build a release package
 
@@ -183,7 +203,9 @@ cd backend
 uv run pre-commit install
 ```
 
-On every commit they run ruff, flake8, ty (type checks), and pymarkdown. To run
+On every commit they run ruff, flake8, ty (type checks), and pymarkdown for the
+backend; eslint and stylelint for the frontend; plus contract guards that keep
+`backend/openapi.json` and the generated frontend API artifacts in sync. To run
 them against all files on demand:
 
 ```powershell

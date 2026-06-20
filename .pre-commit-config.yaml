@@ -46,3 +46,17 @@ repos:
         language: system
         pass_filenames: false
         files: ^(backend/openapi\.json|frontend/(scripts/gen-api\.mjs|src/generated/.*))$
+
+      - id: eslint
+        name: eslint (frontend lint + complexity)
+        entry: npm --prefix frontend run lint
+        language: system
+        pass_filenames: false
+        files: ^frontend/.*\.(ts|js|mjs)$
+
+      - id: stylelint
+        name: stylelint (frontend styles)
+        entry: npm --prefix frontend run lint:css
+        language: system
+        pass_filenames: false
+        files: ^frontend/.*\.(css|html)$
