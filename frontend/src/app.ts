@@ -2,11 +2,13 @@
 
 import { createTodo, deleteTodo, listTodos, toggleTodo } from "./api";
 import { renderTodo } from "./render";
+import { setupTheme } from "./theme";
 
 // Grab the elements we need from the page.
 const form = document.getElementById("todo-form") as HTMLFormElement;
 const input = document.getElementById("todo-input") as HTMLInputElement;
 const list = document.getElementById("todo-list") as HTMLUListElement;
+const themeToggle = document.getElementById("theme-toggle") as HTMLButtonElement;
 
 // Load all todos from the backend and draw them on the page.
 async function loadTodos(): Promise<void> {
@@ -44,6 +46,9 @@ async function handleDelete(id: number): Promise<void> {
 }
 
 form.addEventListener("submit", handleAdd);
+
+// Set up the dark/light theme toggle.
+setupTheme(themeToggle);
 
 // Draw the initial list when the page loads.
 loadTodos();
