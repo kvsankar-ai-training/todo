@@ -34,6 +34,16 @@ export async function toggleTodo(id: number): Promise<void> {
   await fetch(`${API}/todos/${id}`, { method: "PUT" });
 }
 
+// Change a todo's title and return the updated todo.
+export async function updateTodo(id: number, title: string): Promise<Todo> {
+  const response = await fetch(`${API}/todos/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title }),
+  });
+  return validateTodo(await response.json());
+}
+
 // Remove a todo.
 export async function deleteTodo(id: number): Promise<void> {
   await fetch(`${API}/todos/${id}`, { method: "DELETE" });

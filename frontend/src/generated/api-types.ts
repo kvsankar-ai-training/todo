@@ -46,7 +46,11 @@ export interface paths {
         delete: operations["delete_todo_todos__todo_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit a todo's title
+         * @description Change a todo's title, leaving its done status untouched.
+         */
+        patch: operations["update_todo_todos__todo_id__patch"];
         trace?: never;
     };
 }
@@ -103,6 +107,18 @@ export interface components {
              * Title
              * @description What to do. Leading/trailing whitespace is trimmed.
              * @example Buy milk
+             */
+            title: string;
+        };
+        /**
+         * TodoUpdate
+         * @description The data a client sends to edit a todo's title.
+         */
+        TodoUpdate: {
+            /**
+             * Title
+             * @description The new title. Leading/trailing whitespace is trimmed.
+             * @example Buy oat milk
              */
             title: string;
         };
@@ -237,6 +253,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeleteResult"];
+                };
+            };
+            /** @description Todo not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_todo_todos__todo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                todo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoUpdate"];
+            };
+        };
+        responses: {
+            /** @description The updated todo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
                 };
             };
             /** @description Todo not found */

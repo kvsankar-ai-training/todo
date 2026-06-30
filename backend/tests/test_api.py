@@ -40,6 +40,44 @@ def test_toggle_missing_todo_returns_404(client: TestClient) -> None:
     assert response.json()["detail"] == "Todo not found"
 
 
+def test_update_todo_changes_title(client: TestClient) -> None:
+    created = client.post("/todos", json={"title": "Old title"}).json()
+
+    updated = client.patch(f"/todos/{created['id']}", json={"title": "New title"})
+    assert updated.status_code == 200
+    body = updated.json()
+    assert body["title"] == "New title"
+    assert body["id"] == created["id"]
+
+
+def test_update_todo_keeps_done_status(client: TestClient) -> None:
+    created = client.post("/todos", json={"title": "Task"}).json()
+    client.put(f"/todos/{created['id']}")  # mark done
+
+    updated = client.patch(f"/todos/{created['id']}", json={"title": "Renamed"}).json()
+    assert updated["done"] is True
+
+
+def test_update_todo_trims_title(client: TestClient) -> None:
+    created = client.post("/todos", json={"title": "Task"}).json()
+
+    updated = client.patch(f"/todos/{created['id']}", json={"title": "  Trimmed  "}).json()
+    assert updated["title"] == "Trimmed"
+
+
+def test_update_rejects_empty_title(client: TestClient) -> None:
+    created = client.post("/todos", json={"title": "Task"}).json()
+
+    response = client.patch(f"/todos/{created['id']}", json={"title": "   "})
+    assert response.status_code == 422
+
+
+def test_update_missing_todo_returns_404(client: TestClient) -> None:
+    response = client.patch("/todos/999", json={"title": "Nope"})
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Todo not found"
+
+
 def test_delete_todo(client: TestClient) -> None:
     created = client.post("/todos", json={"title": "Temp"}).json()
 

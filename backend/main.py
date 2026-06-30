@@ -79,6 +79,24 @@ class TodoCreate(BaseModel):
         return cleaned
 
 
+class TodoUpdate(BaseModel):
+    """The data a client sends to edit a todo's title."""
+    title: str = Field(
+        description="The new title. Leading/trailing whitespace is trimmed.",
+        examples=["Buy oat milk"],
+    )
+
+    @field_validator("title")
+    @classmethod
+    def _title_not_blank(cls, value: str) -> str:
+        """Reject empty/whitespace titles and store the trimmed text."""
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("title must not be empty")
+        return cleaned
+
+
+
 class Todo(BaseModel):
     """A todo item as stored and returned by the API."""
     id: int = Field(description="Unique, auto-generated identifier.", examples=[1])
@@ -181,6 +199,26 @@ def toggle_todo(todo_id: int) -> Todo:
         new_done = 0 if row["done"] else 1
         db.execute("UPDATE todos SET done = ? WHERE id = ?", (new_done, todo_id))
     return Todo(id=todo_id, title=row["title"], done=bool(new_done))
+
+
+@app.patch(
+    "/todos/{todo_id}",
+    tags=["todos"],
+    summary="Edit a todo's title",
+    response_description="The updated todo.",
+    responses={404: {"description": "Todo not found"}},
+)
+def update_todo(todo_id: int, payload: TodoUpdate) -> Todo:
+    """Change a todo's title, leaving its done status untouched."""
+    with get_db() as db:
+        row = db.execute(
+            "SELECT id, title, done FROM todos WHERE id = ?", (todo_id,)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Todo not found")
+
+        db.execute("UPDATE todos SET title = ? WHERE id = ?", (payload.title, todo_id))
+    return Todo(id=todo_id, title=payload.title, done=bool(row["done"]))
 
 
 @app.delete(
