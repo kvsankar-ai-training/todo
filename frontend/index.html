@@ -5,15 +5,57 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Todo App</title>
     <style>
+      /* Theme colours as CSS variables. The default values are the light
+         theme; [data-theme="dark"] on <html> overrides them for dark mode. */
+      :root {
+        --bg: #fff;
+        --fg: #1a1a1a;
+        --muted: #999;
+        --border: #eee;
+        --input-bg: #fff;
+        --input-border: #ccc;
+        --button-bg: #f2f2f2;
+        --button-fg: #1a1a1a;
+      }
+
+      :root[data-theme="dark"] {
+        --bg: #1e1e1e;
+        --fg: #e6e6e6;
+        --muted: #888;
+        --border: #333;
+        --input-bg: #2a2a2a;
+        --input-border: #444;
+        --button-bg: #333;
+        --button-fg: #e6e6e6;
+      }
+
       body {
         font-family: system-ui, sans-serif;
         max-width: 480px;
         margin: 40px auto;
         padding: 0 16px;
+        background: var(--bg);
+        color: var(--fg);
+
+        /* Smooth the switch between themes. */
+        transition: background 0.2s ease, color 0.2s ease;
       }
 
       h1 {
         text-align: center;
+      }
+
+      /* Header row holds the title and the theme toggle. */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      header h1 {
+        flex: 1;
+        margin: 0;
       }
 
       form {
@@ -25,11 +67,19 @@
       input {
         flex: 1;
         padding: 8px;
+        background: var(--input-bg);
+        color: var(--fg);
+        border: 1px solid var(--input-border);
+        border-radius: 4px;
       }
 
       button {
         padding: 8px 12px;
         cursor: pointer;
+        background: var(--button-bg);
+        color: var(--button-fg);
+        border: 1px solid var(--input-border);
+        border-radius: 4px;
       }
 
       ul {
@@ -42,7 +92,7 @@
         align-items: center;
         gap: 8px;
         padding: 8px 0;
-        border-bottom: 1px solid #eee;
+        border-bottom: 1px solid var(--border);
       }
 
       li span {
@@ -51,12 +101,24 @@
 
       li span.done {
         text-decoration: line-through;
-        color: #999;
+        color: var(--muted);
+      }
+
+      /* Compact icon button used for the theme toggle. */
+      #theme-toggle {
+        flex: none;
+        font-size: 18px;
+        line-height: 1;
       }
     </style>
   </head>
   <body>
-    <h1>Todo App</h1>
+    <header>
+      <h1>Todo App</h1>
+      <button id="theme-toggle" type="button" aria-label="Toggle dark mode">
+        🌙
+      </button>
+    </header>
 
     <form id="todo-form">
       <input id="todo-input" placeholder="What needs to be done?" />
