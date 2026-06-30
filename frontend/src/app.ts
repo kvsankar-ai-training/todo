@@ -1,6 +1,6 @@
 // Wires the Todo API client and renderer to the page. No frameworks involved.
 
-import { createTodo, deleteTodo, listTodos, toggleTodo } from "./api";
+import { createTodo, deleteTodo, listTodos, toggleTodo, updateTodo } from "./api";
 import { renderTodo } from "./render";
 
 // Grab the elements we need from the page.
@@ -14,7 +14,7 @@ async function loadTodos(): Promise<void> {
 
   list.innerHTML = "";
   for (const todo of todos) {
-    list.appendChild(renderTodo(todo, handleToggle, handleDelete));
+    list.appendChild(renderTodo(todo, handleToggle, handleDelete, handleEdit));
   }
 }
 
@@ -40,6 +40,12 @@ async function handleToggle(id: number): Promise<void> {
 // Delete a todo, then redraw.
 async function handleDelete(id: number): Promise<void> {
   await deleteTodo(id);
+  await loadTodos();
+}
+
+// Save an edited title, then redraw.
+async function handleEdit(id: number, title: string): Promise<void> {
+  await updateTodo(id, title);
   await loadTodos();
 }
 

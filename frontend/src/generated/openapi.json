@@ -86,6 +86,24 @@
         "title": "TodoCreate",
         "type": "object"
       },
+      "TodoUpdate": {
+        "description": "The data a client sends to edit a todo's title.",
+        "properties": {
+          "title": {
+            "description": "The new title. Leading/trailing whitespace is trimmed.",
+            "examples": [
+              "Buy oat milk"
+            ],
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "TodoUpdate",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -243,6 +261,60 @@
           }
         },
         "summary": "Delete a todo",
+        "tags": [
+          "todos"
+        ]
+      },
+      "patch": {
+        "description": "Change a todo's title, leaving its done status untouched.",
+        "operationId": "update_todo_todos__todo_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todo_id",
+            "required": true,
+            "schema": {
+              "title": "Todo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            },
+            "description": "The updated todo."
+          },
+          "404": {
+            "description": "Todo not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit a todo's title",
         "tags": [
           "todos"
         ]
