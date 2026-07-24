@@ -15,7 +15,7 @@ function stubFetch(body: unknown) {
 
 describe("api client", () => {
   it("listTodos requests the todos and returns them", async () => {
-    const todos = [{ id: 1, title: "a", done: false }];
+    const todos = [{ id: 1, title: "a", done: false, created_at: "2024-01-15T10:30:00+00:00" }];
     const fetchMock = stubFetch(todos);
 
     const result = await listTodos();
@@ -25,7 +25,7 @@ describe("api client", () => {
   });
 
   it("createTodo posts the title as JSON", async () => {
-    const created = { id: 2, title: "buy milk", done: false };
+    const created = { id: 2, title: "buy milk", done: false, created_at: "2024-01-15T10:30:00+00:00" };
     const fetchMock = stubFetch(created);
 
     const result = await createTodo("buy milk");

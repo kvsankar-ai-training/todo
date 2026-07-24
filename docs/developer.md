@@ -217,6 +217,8 @@ uv run --project backend pre-commit run --all-files
 - The backend stores todos in a SQLite database (`backend/todos.db`), created
   automatically on first run via the built-in `sqlite3` module — no ORM, no
   extra dependency.
+- Each todo gets a `created_at` timestamp (ISO-8601, UTC) set by the backend
+  when it is created; the frontend renders it in the user's locale.
 - `uv` manages the virtual environment and dependencies from
   `pyproject.toml`; `uv run` executes commands inside that environment.
 - The frontend uses `fetch` to call the API: list, add, toggle (click the
