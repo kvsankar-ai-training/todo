@@ -35,6 +35,14 @@
       "Todo": {
         "description": "A todo item as stored and returned by the API.",
         "properties": {
+          "created_at": {
+            "description": "When the todo was created, as an ISO-8601 UTC timestamp.",
+            "examples": [
+              "2024-01-15T10:30:00+00:00"
+            ],
+            "title": "Created At",
+            "type": "string"
+          },
           "done": {
             "description": "Whether the todo is complete.",
             "examples": [
@@ -63,7 +71,8 @@
         "required": [
           "id",
           "title",
-          "done"
+          "done",
+          "created_at"
         ],
         "title": "Todo",
         "type": "object"

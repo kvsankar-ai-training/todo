@@ -10,6 +10,7 @@ import contextlib
 import os
 import sqlite3
 from collections.abc import Iterator
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -84,6 +85,10 @@ class Todo(BaseModel):
     id: int = Field(description="Unique, auto-generated identifier.", examples=[1])
     title: str = Field(description="What to do.", examples=["Buy milk"])
     done: bool = Field(description="Whether the todo is complete.", examples=[False])
+    created_at: str = Field(
+        description="When the todo was created, as an ISO-8601 UTC timestamp.",
+        examples=["2024-01-15T10:30:00+00:00"],
+    )
 
 
 class DeleteResult(BaseModel):
@@ -118,12 +123,21 @@ def init_db() -> None:
         db.execute(
             """
             CREATE TABLE IF NOT EXISTS todos (
-                id    INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT    NOT NULL,
-                done  INTEGER NOT NULL DEFAULT 0
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                title      TEXT    NOT NULL,
+                done       INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
+        # Databases created before this column existed won't have it yet;
+        # add it so old todos.db files keep working without a manual reset.
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(todos)")}
+        if "created_at" not in columns:
+            db.execute(
+                "ALTER TABLE todos ADD COLUMN created_at TEXT NOT NULL "
+                "DEFAULT CURRENT_TIMESTAMP"
+            )
 
 
 # Make sure the table exists as soon as the app starts.
@@ -141,8 +155,13 @@ init_db()
 def list_todos() -> list[Todo]:
     """Return every todo."""
     with get_db() as db:
-        rows = db.execute("SELECT id, title, done FROM todos ORDER BY id").fetchall()
-    return [Todo(id=row["id"], title=row["title"], done=bool(row["done"])) for row in rows]
+        rows = db.execute(
+            "SELECT id, title, done, created_at FROM todos ORDER BY id"
+        ).fetchall()
+    return [
+        Todo(id=row["id"], title=row["title"], done=bool(row["done"]), created_at=row["created_at"])
+        for row in rows
+    ]
 
 
 @app.post(
@@ -154,12 +173,16 @@ def list_todos() -> list[Todo]:
 )
 def create_todo(payload: TodoCreate) -> Todo:
     """Create a new todo and return it."""
+    created_at = datetime.now(timezone.utc).isoformat()
     with get_db() as db:
-        cursor = db.execute("INSERT INTO todos (title) VALUES (?)", (payload.title,))
+        cursor = db.execute(
+            "INSERT INTO todos (title, created_at) VALUES (?, ?)",
+            (payload.title, created_at),
+        )
         new_id = cursor.lastrowid
     # SQLite always sets lastrowid after an INSERT; assert to satisfy the type checker.
     assert new_id is not None
-    return Todo(id=new_id, title=payload.title, done=False)
+    return Todo(id=new_id, title=payload.title, done=False, created_at=created_at)
 
 
 @app.put(
@@ -173,14 +196,14 @@ def toggle_todo(todo_id: int) -> Todo:
     """Flip a todo's done status."""
     with get_db() as db:
         row = db.execute(
-            "SELECT id, title, done FROM todos WHERE id = ?", (todo_id,)
+            "SELECT id, title, done, created_at FROM todos WHERE id = ?", (todo_id,)
         ).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="Todo not found")
 
         new_done = 0 if row["done"] else 1
         db.execute("UPDATE todos SET done = ? WHERE id = ?", (new_done, todo_id))
-    return Todo(id=todo_id, title=row["title"], done=bool(new_done))
+    return Todo(id=todo_id, title=row["title"], done=bool(new_done), created_at=row["created_at"])
 
 
 @app.delete(

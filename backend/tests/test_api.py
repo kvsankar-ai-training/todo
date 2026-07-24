@@ -1,5 +1,7 @@
 """API tests covering every Todo endpoint via the FastAPI TestClient."""
 
+from datetime import datetime
+
 from fastapi.testclient import TestClient
 
 
@@ -18,10 +20,18 @@ def test_create_todo(client: TestClient) -> None:
     assert isinstance(body["id"], int)
 
 
+def test_create_todo_includes_created_at(client: TestClient) -> None:
+    body = client.post("/todos", json={"title": "Buy milk"}).json()
+    assert isinstance(body["created_at"], str)
+    # Must be a well-formed ISO-8601 timestamp.
+    datetime.fromisoformat(body["created_at"])
+
+
 def test_created_todo_appears_in_list(client: TestClient) -> None:
     client.post("/todos", json={"title": "Walk dog"})
     todos = client.get("/todos").json()
     assert [t["title"] for t in todos] == ["Walk dog"]
+    datetime.fromisoformat(todos[0]["created_at"])
 
 
 def test_toggle_todo_flips_done(client: TestClient) -> None:
@@ -32,6 +42,12 @@ def test_toggle_todo_flips_done(client: TestClient) -> None:
 
     toggled_again = client.put(f"/todos/{created['id']}").json()
     assert toggled_again["done"] is False
+
+
+def test_toggle_todo_preserves_created_at(client: TestClient) -> None:
+    created = client.post("/todos", json={"title": "Task"}).json()
+    toggled = client.put(f"/todos/{created['id']}").json()
+    assert toggled["created_at"] == created["created_at"]
 
 
 def test_toggle_missing_todo_returns_404(client: TestClient) -> None:

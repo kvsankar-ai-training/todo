@@ -76,6 +76,12 @@ export interface components {
          */
         Todo: {
             /**
+             * Created At
+             * @description When the todo was created, as an ISO-8601 UTC timestamp.
+             * @example 2024-01-15T10:30:00+00:00
+             */
+            created_at: string;
+            /**
              * Done
              * @description Whether the todo is complete.
              * @example false
